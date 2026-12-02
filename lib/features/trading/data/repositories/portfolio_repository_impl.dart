@@ -62,12 +62,13 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       final portfolio = PortfolioModel.fromMap(portfolioMap).toEntity();
       final order = OrderModel.fromMap(orderMap).toEntity();
 
-      // Both writes are idempotent: the portfolio is a snapshot and
-      // the order is stored under its unique ID.
+      // Replaying the snapshot and order is safe because the portfolio
+      // is a complete snapshot and the order is keyed by its unique ID.
       await portfolioDataSource.writePortfolio(portfolio);
       await orderDataSource.save(order);
-
       await settingsBox.delete(_journalKey);
+
+      _currentPortfolio = await portfolioDataSource.readPortfolio();
     } catch (error) {
       throw DomainException(
         code: DomainErrorCode.portfolioPersistenceFailed,
@@ -79,6 +80,11 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   @override
   Future<PortfolioEntity> getPortfolio() async {
     await _ensureInitialized();
+    await _recoverPendingTransaction();
+
+    // Refresh the snapshot from storage so the returned value is not
+    // an outdated in-memory copy.
+    _currentPortfolio = await portfolioDataSource.readPortfolio();
 
     final portfolio = _currentPortfolio;
 
@@ -126,6 +132,8 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required OrderEntity order,
   }) async {
     await _ensureInitialized();
+
+    await _recoverPendingTransaction();
 
     try {
       if (await orderDataSource.contains(order.id)) {
