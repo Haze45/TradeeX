@@ -200,30 +200,52 @@ class _PriceColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = price.isPositive
+    final textColor = price.isPositive
         ? AppColors.positive
         : price.isNegative
         ? AppColors.negative
         : AppColors.textPrimary;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          MoneyFormatter.formatPaise(price.lastPricePaise),
-          textAlign: TextAlign.end,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
+    final flashColor = price.tickMovedUp
+        ? AppColors.positive.withValues(alpha: 0.18)
+        : price.tickMovedDown
+        ? AppColors.negative.withValues(alpha: 0.18)
+        : AppColors.surface;
+
+    return TweenAnimationBuilder<Color?>(
+      key: ValueKey(price.updatedAt.microsecondsSinceEpoch),
+      tween: ColorTween(begin: flashColor, end: AppColors.surface),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+      builder: (context, backgroundColor, child) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(6),
           ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          '₹${(price.changePaise.abs() / 100).toStringAsFixed(2)}',
-          style: TextStyle(color: color, fontSize: 10),
-        ),
-      ],
+          child: child,
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            MoneyFormatter.formatPaise(price.lastPricePaise),
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            MoneyFormatter.formatPaise(price.changePaise.abs()),
+            style: TextStyle(color: textColor, fontSize: 10),
+          ),
+        ],
+      ),
     );
   }
 }
