@@ -232,28 +232,19 @@ class ReorderWatchlistStocks {
     if (oldIndex < 0 ||
         oldIndex >= length ||
         newIndex < 0 ||
-        newIndex > length) {
+        newIndex >= length) {
       throw const DomainException(
         code: DomainErrorCode.invalidReorderIndex,
         message: 'Invalid stock reorder position.',
       );
     }
 
-    final destinationIndex = newIndex > oldIndex ? newIndex - 1 : newIndex;
-
-    if (destinationIndex < 0 || destinationIndex >= length) {
-      throw const DomainException(
-        code: DomainErrorCode.invalidReorderIndex,
-        message: 'Invalid stock reorder destination.',
-      );
-    }
-
-    if (oldIndex == destinationIndex) return;
+    if (oldIndex == newIndex) return;
 
     await repository.reorderStocks(
       watchlistId: watchlistId,
       oldIndex: oldIndex,
-      newIndex: destinationIndex,
+      newIndex: newIndex,
     );
   }
 }
