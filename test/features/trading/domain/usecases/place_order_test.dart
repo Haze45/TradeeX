@@ -298,6 +298,47 @@ void main() {
       expect(portfolioRepository.committedOrders.length, 2);
     });
 
+    test(
+      'serializes concurrent orders from separate PlaceOrder instances',
+      () async {
+        final firstUseCase = PlaceOrder(
+          portfolioRepository: portfolioRepository,
+          marketRepository: marketRepository,
+        );
+
+        final secondUseCase = PlaceOrder(
+          portfolioRepository: portfolioRepository,
+          marketRepository: marketRepository,
+        );
+
+        final first = firstUseCase(
+          orderId: 'separate-instance-1',
+          symbol: 'RELIANCE',
+          side: OrderSide.buy,
+          quantity: 4,
+          executedAt: now,
+        );
+
+        final second = secondUseCase(
+          orderId: 'separate-instance-2',
+          symbol: 'RELIANCE',
+          side: OrderSide.buy,
+          quantity: 4,
+          executedAt: now,
+        );
+
+        await Future.wait([first, second]);
+
+        final holding = portfolioRepository.portfolio.getHolding('RELIANCE');
+
+        expect(holding, isNotNull);
+        expect(holding!.quantity, 8);
+        expect(holding.totalInvestedPaise, 800000);
+        expect(portfolioRepository.portfolio.wallet.balancePaise, 200000);
+        expect(portfolioRepository.committedOrders.length, 2);
+      },
+    );
+
     test('does not commit an order when the price is unavailable', () async {
       marketRepository.removePrice('RELIANCE');
 
