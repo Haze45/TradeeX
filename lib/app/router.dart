@@ -6,6 +6,7 @@ import 'package:trade_x/features/trading/domain/entities/order_entity.dart';
 import 'package:trade_x/features/trading/presentation/views/order_confirmation_view.dart';
 import 'package:trade_x/features/trading/presentation/views/order_history_view.dart';
 import 'package:trade_x/features/trading/presentation/views/order_ticket_view.dart';
+import 'package:trade_x/features/watchlist/presentation/views/watchlist_view.dart';
 
 class AppRouter {
   AppRouter._();
@@ -16,30 +17,28 @@ class AppRouter {
       GoRoute(
         path: '/',
         name: 'dashboard',
-        builder: (context, state) {
-          return const DashboardView();
-        },
+        builder: (context, state) => const DashboardView(),
+      ),
+      GoRoute(
+        path: '/watchlists',
+        name: 'watchlists',
+        builder: (context, state) => const WatchlistView(),
       ),
       GoRoute(
         path: '/holdings',
         name: 'holdings',
-        builder: (context, state) {
-          return const HoldingsView();
-        },
+        builder: (context, state) => const HoldingsView(),
       ),
       GoRoute(
         path: '/orders',
         name: 'order-history',
-        builder: (context, state) {
-          return const OrderHistoryView();
-        },
+        builder: (context, state) => const OrderHistoryView(),
       ),
       GoRoute(
         path: '/trade/:symbol',
         name: 'order-ticket',
         builder: (context, state) {
           final symbol = state.pathParameters['symbol']!;
-
           return OrderTicketView(symbol: symbol);
         },
       ),
