@@ -274,6 +274,36 @@ void main() {
       );
     });
 
+    test(
+      'rejects renaming to another watchlist name regardless of case',
+      () async {
+        await CreateWatchlist(repository).call(
+          id: 'watchlist-1',
+          name: 'Long Term',
+          createdAt: DateTime.utc(2026, 1, 1),
+        );
+
+        await CreateWatchlist(repository).call(
+          id: 'watchlist-2',
+          name: 'Short Term',
+          createdAt: DateTime.utc(2026, 1, 2),
+        );
+
+        await expectLater(
+          RenameWatchlist(repository)
+              .call(id: 'watchlist-2', newName: '  LONG TERM  '),
+          throwsA(isA<DomainException>()),
+        );
+
+        final watchlists = await repository.getWatchlists();
+
+        expect(
+          watchlists.firstWhere((item) => item.id == 'watchlist-2').name,
+          'Short Term',
+        );
+      },
+    );
+
     test('rejects symbols outside the supported stock list', () async {
       await CreateWatchlist(repository).call(
         id: 'watchlist-1',
