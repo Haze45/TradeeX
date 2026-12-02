@@ -35,8 +35,26 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
 
   Future<void> _initialize() async {
     await _recoverPendingTransaction();
-    await portfolioDataSource.initializeIfMissing();
-    _currentPortfolio = await portfolioDataSource.readPortfolio();
+
+    try {
+      await portfolioDataSource.initializeIfMissing();
+
+      _currentPortfolio = await portfolioDataSource.readPortfolio();
+
+      if (_currentPortfolio == null) {
+        throw const FormatException(
+          'Portfolio snapshot is missing after initialization.',
+        );
+      }
+    } on DomainException {
+      rethrow;
+    } catch (error) {
+      throw DomainException(
+        code: DomainErrorCode.portfolioPersistenceFailed,
+        message:
+            'Saved portfolio data is invalid or could not be loaded: $error',
+      );
+    }
   }
 
   Future<void> _recoverPendingTransaction() async {
