@@ -1,7 +1,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'TradePro';
+  static const String appName = 'TradeX';
 
   static const String currencySymbol = '₹';
 

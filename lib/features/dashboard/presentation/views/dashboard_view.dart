@@ -20,7 +20,7 @@ class DashboardView extends StatelessWidget {
           children: [
             const SizedBox(height: 8),
             const Text(
-              'Welcome to TradePro',
+              'Welcome to TradeX',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
