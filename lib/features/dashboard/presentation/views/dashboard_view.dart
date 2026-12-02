@@ -25,8 +25,8 @@ class DashboardView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Manage your watchlists, track your investments '
-              'and place trades from one place.',
+              'Explore live market prices, manage your watchlists, '
+              'track your investments and place trades from one place.',
               style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 14,
@@ -34,7 +34,13 @@ class DashboardView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 28),
-
+            _DashboardNavigationCard(
+              icon: Icons.show_chart,
+              title: 'Live Market',
+              description: 'View live prices and daily changes for all 10 supported stocks.',
+              onTap: () => context.push('/market'),
+            ),
+            const SizedBox(height: 14),
             _DashboardNavigationCard(
               icon: Icons.visibility_outlined,
               title: 'My Watchlists',
@@ -42,7 +48,6 @@ class DashboardView extends StatelessWidget {
               onTap: () => context.push('/watchlists'),
             ),
             const SizedBox(height: 14),
-
             _DashboardNavigationCard(
               icon: Icons.account_balance_wallet_outlined,
               title: 'My Holdings',
@@ -51,7 +56,6 @@ class DashboardView extends StatelessWidget {
               onTap: () => context.push('/holdings'),
             ),
             const SizedBox(height: 14),
-
             _DashboardNavigationCard(
               icon: Icons.receipt_long_outlined,
               title: 'Order History',
