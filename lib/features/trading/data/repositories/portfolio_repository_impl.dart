@@ -62,13 +62,19 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       final portfolio = PortfolioModel.fromMap(portfolioMap).toEntity();
       final order = OrderModel.fromMap(orderMap).toEntity();
 
-      // Replaying the snapshot and order is safe because the portfolio
-      // is a complete snapshot and the order is keyed by its unique ID.
       await portfolioDataSource.writePortfolio(portfolio);
       await orderDataSource.save(order);
       await settingsBox.delete(_journalKey);
 
-      _currentPortfolio = await portfolioDataSource.readPortfolio();
+      final recoveredPortfolio = await portfolioDataSource.readPortfolio();
+
+      if (recoveredPortfolio == null) {
+        throw const FormatException('Recovered portfolio could not be loaded.');
+      }
+
+      _currentPortfolio = recoveredPortfolio;
+
+      _updates.add(recoveredPortfolio);
     } catch (error) {
       throw DomainException(
         code: DomainErrorCode.portfolioPersistenceFailed,
@@ -82,8 +88,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     await _ensureInitialized();
     await _recoverPendingTransaction();
 
-    // Refresh the snapshot from storage so the returned value is not
-    // an outdated in-memory copy.
     _currentPortfolio = await portfolioDataSource.readPortfolio();
 
     final portfolio = _currentPortfolio;
@@ -103,8 +107,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     return Stream<PortfolioEntity>.multi((controller) async {
       await _ensureInitialized();
 
-      // Subscribe before emitting the initial value to avoid missing
-      // a commit between the initial snapshot and stream subscription.
       final subscription = _updates.stream.listen(
         controller.add,
         onError: controller.addError,
@@ -123,6 +125,9 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
   @override
   Future<List<OrderEntity>> getOrderHistory() async {
     await _ensureInitialized();
+
+    await _recoverPendingTransaction();
+
     return orderDataSource.getAll();
   }
 
@@ -132,7 +137,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
     required OrderEntity order,
   }) async {
     await _ensureInitialized();
-
     await _recoverPendingTransaction();
 
     try {
@@ -144,18 +148,13 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       }
 
       final portfolioMap = PortfolioModel.fromEntity(portfolio).toMap();
-
       final orderMap = OrderModel.fromEntity(order).toMap();
 
-      // First persist a journal containing everything needed to replay
-      // the transaction after an interrupted write.
       await settingsBox.put(_journalKey, {
         'portfolio': portfolioMap,
         'order': orderMap,
       });
 
-      // Apply both writes. If the app closes between them, the journal
-      // is replayed on the next repository initialization.
       await portfolioDataSource.writePortfolio(portfolio);
       await orderDataSource.save(order);
 
