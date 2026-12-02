@@ -73,7 +73,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       }
 
       _currentPortfolio = recoveredPortfolio;
-
       _updates.add(recoveredPortfolio);
     } catch (error) {
       throw DomainException(
@@ -104,28 +103,49 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
 
   @override
   Stream<PortfolioEntity> watchPortfolio() {
-    return Stream<PortfolioEntity>.multi((controller) async {
-      await _ensureInitialized();
+    return Stream<PortfolioEntity>.multi((controller) {
+      var cancelled = false;
+      StreamSubscription<PortfolioEntity>? subscription;
 
-      final subscription = _updates.stream.listen(
-        controller.add,
-        onError: controller.addError,
-      );
+      Future<void> attach() async {
+        try {
+          await _ensureInitialized();
 
-      final current = _currentPortfolio;
+          if (cancelled) return;
 
-      if (current != null) {
-        controller.add(current);
+          // Subscribe before sending the initial snapshot so that
+          // no portfolio update can be missed.
+          subscription = _updates.stream.listen(
+            controller.add,
+            onError: controller.addError,
+            onDone: controller.close,
+          );
+
+          final current = _currentPortfolio;
+
+          if (current != null && !cancelled) {
+            controller.add(current);
+          }
+        } catch (error, stackTrace) {
+          if (!cancelled) {
+            controller.addError(error, stackTrace);
+            controller.close();
+          }
+        }
       }
 
-      controller.onCancel = subscription.cancel;
+      controller.onCancel = () async {
+        cancelled = true;
+        await subscription?.cancel();
+      };
+
+      unawaited(attach());
     });
   }
 
   @override
   Future<List<OrderEntity>> getOrderHistory() async {
     await _ensureInitialized();
-
     await _recoverPendingTransaction();
 
     return orderDataSource.getAll();
@@ -158,7 +178,6 @@ class PortfolioRepositoryImpl implements PortfolioRepository {
       await portfolioDataSource.writePortfolio(portfolio);
       await orderDataSource.save(order);
 
-      // Remove the journal only after both writes succeed.
       await settingsBox.delete(_journalKey);
 
       _currentPortfolio = portfolio;
