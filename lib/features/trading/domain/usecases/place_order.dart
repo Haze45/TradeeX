@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:trade_x/core/errors/domain_exception.dart';
 import 'package:trade_x/features/market/domain/repositories/market_repository.dart';
 import 'package:trade_x/features/trading/domain/entities/holding_entity.dart';
@@ -9,12 +11,33 @@ class PlaceOrder {
   final PortfolioRepository portfolioRepository;
   final MarketRepository marketRepository;
 
+  // A shared queue ensures that even separately-created PlaceOrder
+  // instances cannot execute overlapping portfolio transactions.
+  static Future<void> _orderQueue = Future<void>.value();
+
+  static final BigInt _maxInt = BigInt.from(0x7FFFFFFFFFFFFFFF);
+
   const PlaceOrder({
     required this.portfolioRepository,
     required this.marketRepository,
   });
 
-  static final BigInt _maxInt = BigInt.from(0x7FFFFFFFFFFFFFFF);
+  Future<T> _withOrderLock<T>(Future<T> Function() action) async {
+    final previous = _orderQueue;
+    final release = Completer<void>();
+
+    // The queue itself always completes successfully. An order's error
+    // is returned only to that order's caller.
+    _orderQueue = release.future;
+
+    await previous;
+
+    try {
+      return await action();
+    } finally {
+      release.complete();
+    }
+  }
 
   Future<OrderEntity> call({
     required String orderId,
@@ -22,8 +45,25 @@ class PlaceOrder {
     required OrderSide side,
     required int quantity,
     required DateTime executedAt,
+  }) {
+    return _withOrderLock(
+      () => _execute(
+        orderId: orderId,
+        symbol: symbol,
+        side: side,
+        quantity: quantity,
+        executedAt: executedAt,
+      ),
+    );
+  }
+
+  Future<OrderEntity> _execute({
+    required String orderId,
+    required String symbol,
+    required OrderSide side,
+    required int quantity,
+    required DateTime executedAt,
   }) async {
-    // Validate order identity and quantity.
     if (orderId.trim().isEmpty) {
       throw const DomainException(
         code: DomainErrorCode.invalidOrder,
@@ -38,7 +78,6 @@ class PlaceOrder {
       );
     }
 
-    // Only the required 10 stocks can be traded.
     final stockExists = marketRepository.getAvailableStocks().any(
       (stock) => stock.symbol == symbol,
     );
@@ -50,7 +89,8 @@ class PlaceOrder {
       );
     }
 
-    // Execute using the latest price at submission time.
+    // Read the latest price only when this order reaches the front
+    // of the queue, immediately before portfolio calculations.
     final price = marketRepository.getLatestPrice(symbol);
 
     if (price == null || price.symbol != symbol || price.lastPricePaise <= 0) {
@@ -67,6 +107,7 @@ class PlaceOrder {
       'Order value exceeds the supported limit.',
     );
 
+    // This read happens after the preceding queued order has completed.
     final portfolio = await portfolioRepository.getPortfolio();
 
     if (portfolio.wallet.balancePaise < 0) {
@@ -101,7 +142,6 @@ class PlaceOrder {
       executedAt: executedAt,
     );
 
-    // The repository is responsible for a recovery-safe logical commit.
     await portfolioRepository.commitOrder(
       portfolio: newPortfolio,
       order: order,
@@ -155,7 +195,6 @@ class PlaceOrder {
         );
       } else {
         final existing = holdings[holdingIndex];
-
         _validateHolding(existing);
 
         final updatedQuantity = _checkedAdd(
@@ -179,7 +218,6 @@ class PlaceOrder {
       return updatedBalance;
     }
 
-    // Sell order.
     if (holdingIndex == -1) {
       throw const DomainException(
         code: DomainErrorCode.insufficientHoldings,
@@ -217,7 +255,6 @@ class PlaceOrder {
       );
     }
 
-    // Sale proceeds are credited to the wallet, with overflow protection.
     return _checkedAdd(
       currentBalancePaise,
       orderValuePaise,
@@ -249,7 +286,6 @@ class PlaceOrder {
       );
     }
 
-    // Round half up using integer arithmetic only.
     final numerator = BigInt.from(totalCostPaise) * BigInt.from(soldQuantity);
     final denominator = BigInt.from(totalQuantity);
 
