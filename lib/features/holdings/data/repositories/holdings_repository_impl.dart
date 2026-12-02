@@ -35,7 +35,6 @@ class HoldingsRepositoryImpl implements HoldingsRepository {
   @override
   Future<HoldingPositionEntity?> getHolding(String symbol) async {
     final portfolio = await portfolioRepository.getPortfolio();
-
     final holding = portfolio.getHolding(symbol);
 
     if (holding == null) return null;
@@ -59,7 +58,8 @@ class HoldingsRepositoryImpl implements HoldingsRepository {
 
       final prices = <String, MarketPriceEntity>{};
 
-      // Seed the latest known prices before subscribing to updates.
+      // Seed prices so the first portfolio snapshot can be displayed
+      // without waiting for the next market tick.
       for (final stock in marketRepository.getAvailableStocks()) {
         final latest = marketRepository.getLatestPrice(stock.symbol);
 
@@ -88,6 +88,14 @@ class HoldingsRepositoryImpl implements HoldingsRepository {
 
       priceSubscription = marketRepository.watchAllPrices().listen((price) {
         prices[price.symbol] = price;
+
+        // Ignore price updates for stocks that are not held.
+        // This avoids unnecessary holdings-list emissions.
+        final portfolio = currentPortfolio;
+        if (portfolio == null || portfolio.getHolding(price.symbol) == null) {
+          return;
+        }
+
         emitIfReady();
       }, onError: output.addError);
 

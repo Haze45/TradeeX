@@ -12,22 +12,57 @@ final holdingsProvider = StreamProvider<List<HoldingPositionEntity>>((ref) {
   return repository.watchHoldings();
 });
 
-/// P&L and current value default to descending.
-/// Symbols default to alphabetical ascending.
-final sortedHoldingsProvider =
-    Provider.family<AsyncValue<List<HoldingPositionEntity>>, HoldingsSortType>((
+class SortedHoldingSymbols {
+  final List<String> symbols;
+
+  SortedHoldingSymbols(Iterable<String> symbols)
+    : symbols = List.unmodifiable(symbols);
+
+  factory SortedHoldingSymbols.fromPositions(
+    List<HoldingPositionEntity> positions,
+    HoldingsSortType sortType,
+  ) {
+    final descending = sortType != HoldingsSortType.symbol;
+
+    final sorted = const SortHoldings().call(
+      holdings: positions,
+      sortType: sortType,
+      descending: descending,
+    );
+
+    return SortedHoldingSymbols(sorted.map((holding) => holding.symbol));
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! SortedHoldingSymbols) return false;
+    if (symbols.length != other.symbols.length) return false;
+
+    for (var index = 0; index < symbols.length; index++) {
+      if (symbols[index] != other.symbols[index]) return false;
+    }
+
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(symbols);
+}
+
+/// Emits a new value only when the sorted symbol order changes.
+/// Price changes that do not affect ranking won't rebuild the list parent.
+final sortedHoldingSymbolsProvider =
+    Provider.family<AsyncValue<SortedHoldingSymbols>, HoldingsSortType>((
       ref,
       sortType,
     ) {
-      final holdings = ref.watch(holdingsProvider);
-
-      final descending = sortType != HoldingsSortType.symbol;
-
-      return holdings.whenData(
-        (items) => const SortHoldings().call(
-          holdings: items,
-          sortType: sortType,
-          descending: descending,
+      return ref.watch(
+        holdingsProvider.select(
+          (asyncValue) => asyncValue.whenData(
+            (positions) =>
+                SortedHoldingSymbols.fromPositions(positions, sortType),
+          ),
         ),
       );
     });

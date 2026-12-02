@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import 'package:trade_x/core/constants/stock_constants.dart';
 import 'package:trade_x/core/theme/app_theme.dart';
 import 'package:trade_x/core/utils/money_formatter.dart';
-import 'package:trade_x/features/holdings/domain/entities/holding_position_entity.dart';
 import 'package:trade_x/features/holdings/domain/entities/portfolio_summary_entity.dart';
 import 'package:trade_x/features/holdings/domain/usecases/sort_holdings.dart';
 import 'package:trade_x/features/holdings/presentation/providers/holdings_providers.dart';
+import 'package:trade_x/features/holdings/presentation/widgets/holding_row.dart';
 import 'package:trade_x/features/trading/presentation/providers/portfolio_providers.dart';
 
 class HoldingsView extends ConsumerStatefulWidget {
@@ -23,9 +21,7 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
 
   @override
   Widget build(BuildContext context) {
-    final holdingsAsync = ref.watch(sortedHoldingsProvider(_sortType));
-    final summaryAsync = ref.watch(portfolioSummaryProvider);
-    final portfolioAsync = ref.watch(portfolioProvider);
+    final symbolsAsync = ref.watch(sortedHoldingSymbolsProvider(_sortType));
 
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +36,7 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
           ),
         ],
       ),
-      body: holdingsAsync.when(
+      body: symbolsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => _ErrorView(
           message: 'Unable to load holdings.',
@@ -48,11 +44,11 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
             ref.invalidate(holdingsProvider);
           },
         ),
-        data: (holdings) {
-          if (holdings.isEmpty) {
-            return _EmptyHoldingsView(
-              walletBalance: portfolioAsync.asData?.value.wallet.balancePaise,
-            );
+        data: (sortedSymbols) {
+          final symbols = sortedSymbols.symbols;
+
+          if (symbols.isEmpty) {
+            return const _EmptyHoldingsView();
           }
 
           return RefreshIndicator(
@@ -63,16 +59,10 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(
-                  child: _PortfolioSummaryCard(
-                    summary: summaryAsync.asData?.value,
-                    walletBalance:
-                        portfolioAsync.asData?.value.wallet.balancePaise,
-                  ),
-                ),
+                const SliverToBoxAdapter(child: _PortfolioSummarySection()),
                 SliverToBoxAdapter(
                   child: _HoldingsHeader(
-                    count: holdings.length,
+                    count: symbols.length,
                     sortType: _sortType,
                     onSortChanged: (value) {
                       if (value == null) return;
@@ -82,16 +72,10 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
                 ),
                 SliverList(
                   delegate: SliverChildBuilderDelegate((context, index) {
-                    final holding = holdings[index];
+                    final symbol = symbols[index];
 
-                    return _HoldingRow(
-                      key: ValueKey(holding.symbol),
-                      holding: holding,
-                      onTap: () {
-                        context.push('/trade/${holding.symbol}');
-                      },
-                    );
-                  }, childCount: holdings.length),
+                    return HoldingRow(key: ValueKey(symbol), symbol: symbol);
+                  }, childCount: symbols.length),
                 ),
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
@@ -99,6 +83,21 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
           );
         },
       ),
+    );
+  }
+}
+
+class _PortfolioSummarySection extends ConsumerWidget {
+  const _PortfolioSummarySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summaryAsync = ref.watch(portfolioSummaryProvider);
+    final portfolioAsync = ref.watch(portfolioProvider);
+
+    return _PortfolioSummaryCard(
+      summary: summaryAsync.asData?.value,
+      walletBalance: portfolioAsync.asData?.value.wallet.balancePaise,
     );
   }
 }
@@ -115,13 +114,18 @@ class _PortfolioSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pnl = summary?.totalProfitLossPaise ?? 0;
+
     final pnlColor = pnl > 0
         ? AppColors.positive
         : pnl < 0
         ? AppColors.negative
         : AppColors.textSecondary;
 
-    final pnlSign = pnl > 0 ? '+' : '';
+    final pnlSign = pnl > 0
+        ? '+'
+        : pnl < 0
+        ? '-'
+        : '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -149,7 +153,7 @@ class _PortfolioSummaryCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    '$pnlSign${MoneyFormatter.formatPaise(pnl)}',
+                    '$pnlSign${MoneyFormatter.formatPaise(pnl.abs())}',
                     style: TextStyle(
                       color: pnlColor,
                       fontWeight: FontWeight.w600,
@@ -159,7 +163,7 @@ class _PortfolioSummaryCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   if (summary != null)
                     Text(
-                      '($pnlSign${summary!.profitLossPercentage.toStringAsFixed(2)}%)',
+                      '($pnlSign${summary!.profitLossPercentage.abs().toStringAsFixed(2)}%)',
                       style: TextStyle(
                         color: pnlColor,
                         fontSize: 12,
@@ -289,168 +293,14 @@ class _HoldingsHeader extends StatelessWidget {
   }
 }
 
-class _HoldingRow extends StatelessWidget {
-  final HoldingPositionEntity holding;
-  final VoidCallback onTap;
-
-  const _HoldingRow({super.key, required this.holding, required this.onTap});
+class _EmptyHoldingsView extends ConsumerWidget {
+  const _EmptyHoldingsView();
 
   @override
-  Widget build(BuildContext context) {
-    final stock = StockConstants.stocks.firstWhere(
-      (item) => item.symbol == holding.symbol,
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final portfolioAsync = ref.watch(portfolioProvider);
+    final walletBalance = portfolioAsync.asData?.value.wallet.balancePaise;
 
-    final pnl = holding.profitLossPaise;
-    final pnlColor = pnl > 0
-        ? AppColors.positive
-        : pnl < 0
-        ? AppColors.negative
-        : AppColors.textSecondary;
-
-    final pnlSign = pnl > 0 ? '+' : '';
-
-    return Material(
-      color: AppColors.surface,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          holding.symbol,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          stock.companyName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        MoneyFormatter.formatPaise(holding.currentValuePaise),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$pnlSign${MoneyFormatter.formatPaise(pnl)}',
-                        style: TextStyle(
-                          color: pnlColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _Metric(label: 'Qty', value: '${holding.quantity}'),
-                  _Metric(
-                    label: 'Avg. cost',
-                    value: MoneyFormatter.formatPaise(holding.averageCostPaise),
-                  ),
-                  _Metric(
-                    label: 'LTP',
-                    value: MoneyFormatter.formatPaise(holding.lastPricePaise),
-                  ),
-                  _Metric(
-                    label: 'P&L %',
-                    value:
-                        '$pnlSign${holding.profitLossPercentage.toStringAsFixed(2)}%',
-                    valueColor: pnlColor,
-                    alignEnd: true,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final bool alignEnd;
-
-  const _Metric({
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.alignEnd = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: alignEnd
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 10,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: valueColor ?? AppColors.textPrimary,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyHoldingsView extends StatelessWidget {
-  final int? walletBalance;
-
-  const _EmptyHoldingsView({required this.walletBalance});
-
-  @override
-  Widget build(BuildContext context) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
@@ -477,7 +327,7 @@ class _EmptyHoldingsView extends StatelessWidget {
             if (walletBalance != null) ...[
               const SizedBox(height: 18),
               Text(
-                'Available cash: ${MoneyFormatter.formatPaise(walletBalance!)}',
+                'Available cash: ${MoneyFormatter.formatPaise(walletBalance)}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ],
