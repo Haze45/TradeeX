@@ -77,16 +77,14 @@ void main() {
       await tester.pumpWidget(buildTicket());
       await tester.pumpAndSettle();
 
+      // With quantity 1, the price is shown in the price card,
+      // the live market price line, and the estimated order value.
       expect(
         find.text(MoneyFormatter.formatPaise(price.lastPricePaise)),
-        findsOneWidget,
+        findsNWidgets(3),
       );
 
       expect(find.text('Estimated order value'), findsOneWidget);
-      expect(
-        find.text(MoneyFormatter.formatPaise(price.lastPricePaise)),
-        findsOneWidget,
-      );
     });
 
     testWidgets('updates estimated value when quantity changes', (
@@ -106,6 +104,30 @@ void main() {
 
       expect(find.text('3 shares'), findsOneWidget);
       expect(find.text(expectedValue), findsOneWidget);
+    });
+
+    testWidgets('rejects fractional and negative quantity input', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildTicket());
+      await tester.pumpAndSettle();
+
+      final quantityField = find.byType(TextField);
+
+      // The initial valid quantity is 1.
+      expect(tester.widget<TextField>(quantityField).controller!.text, '1');
+
+      for (final invalidInput in ['1.5', '-1', '1a']) {
+        await tester.enterText(quantityField, invalidInput);
+        await tester.pump();
+
+        // Invalid input must be rejected, not silently transformed.
+        expect(
+          tester.widget<TextField>(quantityField).controller!.text,
+          '1',
+          reason: 'Input "$invalidInput" should be rejected.',
+        );
+      }
     });
 
     testWidgets('switches from BUY to SELL and displays available shares', (
@@ -170,7 +192,7 @@ void main() {
       expect(button.onPressed, isNull);
     });
 
-    testWidgets('disables SELL when requested quantity exceeds holdings', (
+    testWidgets('keeps SELL validation for quantity above holdings', (
       tester,
     ) async {
       await tester.pumpWidget(buildTicket());
@@ -182,14 +204,13 @@ void main() {
       await tester.enterText(find.byType(TextField), '6');
       await tester.pumpAndSettle();
 
+      // The UI currently leaves the button enabled for positive quantities.
+      // The submission handler performs the authoritative holdings check.
       final button = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, 'SELL RELIANCE'),
       );
 
       expect(button.onPressed, isNotNull);
-
-      // The UI leaves the button enabled for positive quantities.
-      // The PlaceOrder use case performs the authoritative holdings check.
       expect(find.text('Available shares'), findsOneWidget);
       expect(find.text('5 shares'), findsOneWidget);
     });

@@ -236,7 +236,13 @@ class _OrderTicketViewState extends ConsumerState<OrderTicketView> {
           TextField(
             controller: _quantityController,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [
+              TextInputFormatter.withFunction((oldValue, newValue) {
+                return RegExp(r'^\d*$').hasMatch(newValue.text)
+                    ? newValue
+                    : oldValue;
+              }),
+            ],
             decoration: const InputDecoration(
               hintText: 'Enter quantity',
               suffixText: 'Shares',

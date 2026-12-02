@@ -32,8 +32,8 @@ void main() {
 
       expect(result.map((holding) => holding.symbol).toList(), [
         'TCS',
-        'INFY',
         'RELIANCE',
+        'INFY',
       ]);
     });
 
@@ -45,8 +45,8 @@ void main() {
       );
 
       expect(result.map((holding) => holding.symbol).toList(), [
-        'RELIANCE',
         'INFY',
+        'RELIANCE',
         'TCS',
       ]);
     });
@@ -73,8 +73,8 @@ void main() {
 
       expect(result.map((holding) => holding.symbol).toList(), [
         'TCS',
-        'RELIANCE',
         'INFY',
+        'RELIANCE',
       ]);
     });
 

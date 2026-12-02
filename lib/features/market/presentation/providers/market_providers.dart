@@ -18,13 +18,11 @@ final marketRepositoryProvider = Provider<MarketRepositoryImpl>((ref) {
   return repository;
 });
 
-final marketPriceProvider = StreamProvider.family<MarketPriceEntity, String>((
-  ref,
-  symbol,
-) {
-  final repository = ref.watch(marketRepositoryProvider);
-  return repository.watchPrice(symbol);
-});
+final marketPriceProvider = StreamProvider.autoDispose
+    .family<MarketPriceEntity, String>((ref, symbol) {
+      final repository = ref.watch(marketRepositoryProvider);
+      return repository.watchPrice(symbol);
+    });
 
 /// Stream of all stock updates for overview surfaces that need the whole feed.
 final allMarketPricesProvider = StreamProvider<MarketPriceEntity>((ref) {
