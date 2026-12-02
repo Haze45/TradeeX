@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:trade_x/core/constants/app_constants.dart';
 import 'package:trade_x/core/constants/stock_constants.dart';
@@ -360,10 +361,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         onReorder: (oldIndex, newIndex) =>
                             _reorderStock(selected, oldIndex, newIndex),
                         onStockTap: (symbol) {
-                          _showMessage(
-                            '$symbol selected. The Buy/Sell ticket '
-                            'will be connected in the next part.',
-                          );
+                          context.push('/trade/$symbol');
                         },
                       ),
               ),
