@@ -12,7 +12,8 @@ final holdingsProvider = StreamProvider<List<HoldingPositionEntity>>((ref) {
   return repository.watchHoldings();
 });
 
-/// Sorted view of the live holdings. Default is P&L descending.
+/// P&L and current value default to descending.
+/// Symbols default to alphabetical ascending.
 final sortedHoldingsProvider =
     Provider.family<AsyncValue<List<HoldingPositionEntity>>, HoldingsSortType>((
       ref,
@@ -20,11 +21,13 @@ final sortedHoldingsProvider =
     ) {
       final holdings = ref.watch(holdingsProvider);
 
+      final descending = sortType != HoldingsSortType.symbol;
+
       return holdings.whenData(
         (items) => const SortHoldings().call(
           holdings: items,
           sortType: sortType,
-          descending: true,
+          descending: descending,
         ),
       );
     });

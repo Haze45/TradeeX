@@ -1,8 +1,10 @@
 import 'package:go_router/go_router.dart';
 
 import 'package:trade_x/features/dashboard/presentation/views/dashboard_view.dart';
+import 'package:trade_x/features/holdings/presentation/views/holdings_view.dart';
 import 'package:trade_x/features/trading/domain/entities/order_entity.dart';
 import 'package:trade_x/features/trading/presentation/views/order_confirmation_view.dart';
+import 'package:trade_x/features/trading/presentation/views/order_history_view.dart';
 import 'package:trade_x/features/trading/presentation/views/order_ticket_view.dart';
 
 class AppRouter {
@@ -16,6 +18,20 @@ class AppRouter {
         name: 'dashboard',
         builder: (context, state) {
           return const DashboardView();
+        },
+      ),
+      GoRoute(
+        path: '/holdings',
+        name: 'holdings',
+        builder: (context, state) {
+          return const HoldingsView();
+        },
+      ),
+      GoRoute(
+        path: '/orders',
+        name: 'order-history',
+        builder: (context, state) {
+          return const OrderHistoryView();
         },
       ),
       GoRoute(

@@ -312,6 +312,16 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         title: const Text(AppConstants.appName),
         actions: [
           IconButton(
+            tooltip: 'My holdings',
+            onPressed: () => context.push('/holdings'),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+          ),
+          IconButton(
+            tooltip: 'Order history',
+            onPressed: () => context.push('/orders'),
+            icon: const Icon(Icons.receipt_long_outlined),
+          ),
+          IconButton(
             tooltip: 'Create watchlist',
             onPressed: _isMutating ? null : _createWatchlist,
             icon: const Icon(Icons.add),
