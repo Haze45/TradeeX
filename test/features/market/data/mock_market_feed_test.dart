@@ -58,6 +58,8 @@ void main() {
         }
       });
 
+      await Future<void>.delayed(Duration.zero);
+
       feed.start();
 
       await Future<void>.delayed(const Duration(milliseconds: 1300));
@@ -86,7 +88,9 @@ void main() {
       feed = MockMarketFeed(ticksPerSecondPerStock: 1);
 
       feed.start();
+
       expect(feed.isRunning, isTrue);
+      expect(feed.ticksPerSecondPerStock, 1);
 
       feed.setTicksPerSecondPerStock(5);
 
@@ -94,11 +98,76 @@ void main() {
       expect(feed.isRunning, isTrue);
     });
 
+    test(
+      'changing a running feed from 1 to 5 ticks applies the new cadence',
+      () async {
+        feed = MockMarketFeed(ticksPerSecondPerStock: 1);
+
+        final updateCounts = <String, int>{
+          for (final stock in StockConstants.stocks) stock.symbol: 0,
+        };
+
+        var shouldCountTicks = false;
+
+        final subscription = feed.watchAllPrices().listen((price) {
+          if (shouldCountTicks) {
+            updateCounts[price.symbol] = (updateCounts[price.symbol] ?? 0) + 1;
+          }
+        });
+
+        // Allow the initial snapshot to arrive before starting the timer.
+        await Future<void>.delayed(Duration.zero);
+
+        feed.start();
+
+        expect(feed.isRunning, isTrue);
+
+        // Change the rate while the original timer is running.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        updateCounts.updateAll((symbol, count) => 0);
+        shouldCountTicks = true;
+
+        feed.setTicksPerSecondPerStock(5);
+
+        expect(feed.ticksPerSecondPerStock, 5);
+        expect(feed.isRunning, isTrue);
+
+        // At 5 ticks/sec, each stock should update at least 5 times
+        // during this 1.25-second observation window.
+        await Future<void>.delayed(const Duration(milliseconds: 1250));
+
+        shouldCountTicks = false;
+
+        await subscription.cancel();
+
+        for (final stock in StockConstants.stocks) {
+          expect(
+            updateCounts[stock.symbol],
+            greaterThanOrEqualTo(5),
+            reason:
+                '${stock.symbol} did not reach 5 updates after changing '
+                'the running feed rate.',
+          );
+        }
+
+        final totalUpdates = updateCounts.values.fold<int>(
+          0,
+          (total, count) => total + count,
+        );
+
+        expect(
+          totalUpdates,
+          greaterThanOrEqualTo(50),
+          reason: 'Expected at least 50 total stock updates in stress mode.',
+        );
+      },
+    );
+
     test('rejects tick rates outside the supported range', () {
       feed = MockMarketFeed();
 
       expect(() => feed.setTicksPerSecondPerStock(0), throwsRangeError);
-
       expect(() => feed.setTicksPerSecondPerStock(21), throwsRangeError);
     });
 
@@ -110,6 +179,8 @@ void main() {
       final subscription = feed.watchAllPrices().listen((_) {
         receivedTicks++;
       });
+
+      await Future<void>.delayed(Duration.zero);
 
       feed.start();
 
@@ -150,6 +221,8 @@ void main() {
           latestPriceMatched = true;
         }
       });
+
+      await Future<void>.delayed(Duration.zero);
 
       feed.start();
 
