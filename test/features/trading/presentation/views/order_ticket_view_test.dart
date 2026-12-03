@@ -106,6 +106,41 @@ void main() {
       expect(find.text(expectedValue), findsOneWidget);
     });
 
+    testWidgets(
+      'updates displayed price and estimated value when market ticks',
+      (tester) async {
+        // Use a fast test tick rate so the price changes during the test.
+        marketRepository.setTicksPerSecondPerStock(20);
+        marketRepository.start();
+
+        final initialPrice = marketRepository
+            .getLatestPrice('RELIANCE')!
+            .lastPricePaise;
+
+        await tester.pumpWidget(buildTicket());
+        await tester.pump(const Duration(milliseconds: 60));
+
+        final updatedPrice = marketRepository
+            .getLatestPrice('RELIANCE')!
+            .lastPricePaise;
+
+        expect(updatedPrice, isNot(initialPrice));
+
+        // Change quantity to two shares.
+        await tester.enterText(find.byType(TextField), '2');
+        await tester.pump();
+
+        final expectedPrice = MoneyFormatter.formatPaise(updatedPrice);
+        final expectedValue = MoneyFormatter.formatPaise(updatedPrice * 2);
+
+        // Price card and live-price line should show the updated price.
+        expect(find.text(expectedPrice), findsNWidgets(2));
+
+        // Estimated value should use the same latest price.
+        expect(find.text(expectedValue), findsOneWidget);
+      },
+    );
+
     testWidgets('rejects fractional and negative quantity input', (
       tester,
     ) async {
