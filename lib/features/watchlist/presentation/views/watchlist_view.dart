@@ -5,6 +5,7 @@ import 'package:trade_x/core/constants/stock_constants.dart';
 import 'package:trade_x/core/theme/app_theme.dart';
 import 'package:trade_x/features/watchlist/domain/entities/watchlist_entity.dart';
 import 'package:trade_x/features/watchlist/presentation/providers/watchlist_providers.dart';
+import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_name_dialog.dart';
 import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_selector.dart';
 import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_states.dart';
 import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_stock_list.dart';
@@ -68,42 +69,18 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
     required String hint,
     required String actionLabel,
     String initialValue = '',
-  }) async {
-    final controller = TextEditingController(text: initialValue);
-
-    final result = await showDialog<String>(
+  }) {
+    return showDialog<String>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 30,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(hintText: hint),
-            onSubmitted: (value) {
-              Navigator.of(dialogContext).pop(value);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop(controller.text);
-              },
-              child: Text(actionLabel),
-            ),
-          ],
+        return WatchlistNameDialog(
+          title: title,
+          hint: hint,
+          actionLabel: actionLabel,
+          initialValue: initialValue,
         );
       },
     );
-
-    controller.dispose();
-    return result;
   }
 
   Future<void> _deleteWatchlist(WatchlistEntity watchlist) async {
