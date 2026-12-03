@@ -1,26 +1,23 @@
-# TradePro — Flutter Trading App
+# TradeX — Flutter Trading App
 
-A simulated stock trading application built with Flutter. It provides live mock market prices,
-watchlists, buy/sell orders, portfolio holdings, and order history.
+TradeX is a simulated stock trading application built with Flutter. It provides a market dashboard, live mock stock prices, multiple watchlists, simulated buy and sell orders, portfolio holdings, and order history.
 
-> This application uses simulated market prices and local portfolio data. It does not connect to a
-> broker or execute real trades.
+> **Disclaimer:** TradeX is a demonstration application. It uses locally generated simulated market prices and local portfolio data. It does not connect to a broker, execute real trades, or provide real-time exchange prices.
 
 ## Features
 
-- **Live market:** Mock price updates for the supported stocks, including LTP, absolute change, and
-  percentage change.
-- **Watchlists:** Create and manage multiple watchlists, add or remove stocks, reorder entries, and
-  open a prefilled trade ticket.
-- **Buy and sell:** Place simulated market orders with quantity, balance, and holdings validation.
-- **Holdings:** View quantities, average cost, current value, and profit/loss with live price
-  updates.
-- **Order history:** Review completed simulated orders.
-- **Local persistence:** Store watchlists and portfolio data on the device.
+- **Live Market:** View simulated stock prices, last traded price (LTP), absolute price changes, and percentage changes.
+- **Dashboard:** Access Market, Watchlists, Holdings, and Order History through selectable filter chips.
+- **Watchlists:** Create and manage multiple watchlists, add or remove stocks, reorder stocks, and open prefilled trade tickets.
+- **Buy and Sell:** Place simulated market orders with quantity, wallet balance, and holdings validation.
+- **Holdings:** Track share quantities, average cost, current market value, and profit or loss with live mock price updates.
+- **Order History:** Review previously executed simulated buy and sell orders.
+- **Local Persistence:** Store watchlists and portfolio information on the device.
+- **Responsive UI:** Adapt the interface to different mobile screen sizes.
 
-## Supported stocks
+## Supported Stocks
 
-The application uses these 10 stocks:
+TradeX currently supports these 10 stocks:
 
 | Symbol     | Company                   |
 |------------|---------------------------|
@@ -35,11 +32,11 @@ The application uses these 10 stocks:
 | BHARTIARTL | Bharti Airtel             |
 | AXISBANK   | Axis Bank                 |
 
-## Technology
+## Technology Stack
 
 - Flutter and Dart
 - Material 3
-- Riverpod for state management
+- Riverpod 3 for state management
 - GoRouter for navigation
 - Hive CE for local persistence
 - Dart Streams for market price updates
@@ -47,10 +44,9 @@ The application uses these 10 stocks:
 - UUID for unique identifiers
 - Intl for formatting
 
-## Architecture
+## Project Architecture
 
-The codebase is organized by feature. Each feature separates its domain, data, and presentation
-responsibilities.
+The project follows a feature-first structure with separation of domain, data, and presentation responsibilities.
 
 ```text
 lib/
@@ -71,62 +67,85 @@ lib/
     └── watchlist/
 ```
 
-### Design principles
+### Design Principles
 
-- Keep market prices in a shared mock market feed.
-- Use streams to publish price changes to interested screens.
+- Use a shared mock market feed for stock prices.
+- Publish market price updates through Dart Streams.
 - Store monetary values as integer paise to avoid floating-point money calculations.
 - Persist portfolio and watchlist data locally.
 - Keep business rules in domain entities and use cases rather than UI widgets.
 
 ## Requirements
 
-Install:
+Install the following:
 
-- Flutter SDK compatible with the Dart SDK constraint in `pubspec.yaml`
-- Dart SDK included with Flutter
-- An IDE such as Android Studio or Visual Studio Code
-- An Android emulator, iOS simulator, or supported physical device
-
-### Windows development
-
-For Windows builds or tests that compile native dependencies, install Visual Studio 2022 or Visual
-Studio Build Tools with the **Desktop development with C++** workload, including an MSVC toolchain
-and Windows SDK.
+- Flutter SDK compatible with the Dart SDK constraint in `pubspec.yaml`.
+- Dart SDK included with Flutter.
+- Android Studio or Visual Studio Code.
+- Android emulator or physical Android device.
+- macOS and Xcode for building and running the iOS application.
 
 ## Setup
 
-Clone or open the project, then run:
+Clone the repository:
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd trade_x
+```
+
+Check your Flutter installation:
 
 ```bash
 flutter doctor
+```
+
+Install dependencies:
+
+```bash
 flutter pub get
 ```
 
-## Run the application
+## Run the Application
+
+Start the application on a connected device or emulator:
 
 ```bash
 flutter run
 ```
 
-To list available devices:
+List available devices:
 
 ```bash
 flutter devices
 ```
 
-## Run tests
+## Build
 
-Run the complete test suite:
+Build a release Android APK:
+
+```bash
+flutter build apk --release
+```
+
+Build an Android App Bundle:
+
+```bash
+flutter build appbundle --release
+```
+
+Build an iOS release IPA (requires macOS and Xcode):
+
+```bash
+flutter build ipa --release
+```
+
+## Testing and Code Analysis
+
+Run all tests:
 
 ```bash
 flutter test
-```
-
-Run a specific test file:
-
-```bash
-flutter test test/features/market/data/mock_market_feed_test.dart
 ```
 
 Run static analysis:
@@ -135,7 +154,18 @@ Run static analysis:
 flutter analyze
 ```
 
-## Project status
+Format Dart files:
 
-This is a learning and demonstration project for simulated trading. Market prices are generated
-locally and should not be treated as real-time exchange prices or investment information.
+```bash
+dart format lib test
+```
+
+## Project Status
+
+TradeX is a learning and demonstration project for simulated stock trading.
+
+All market prices and transactions are simulated. The application is not connected to a real stock exchange or brokerage service. It should not be used for actual investment decisions.
+
+## License
+
+Add your chosen open-source license before publicly distributing this project.
