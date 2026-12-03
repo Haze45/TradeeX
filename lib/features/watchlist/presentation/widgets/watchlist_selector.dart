@@ -96,25 +96,60 @@ class MarketSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Stocks',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-        ),
-        Text(
-          'LTP',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-        ),
-        SizedBox(width: 86),
-        Text(
-          'Change',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-        ),
-        SizedBox(width: 8),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 360;
+
+        if (compact) {
+          return const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Stock',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              Text(
+                'LTP / Change',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ],
+          );
+        }
+
+        return const Row(
+          children: [
+            Expanded(
+              flex: 5,
+              child: Text(
+                'Stocks',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Text(
+                'LTP',
+                textAlign: TextAlign.end,
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ),
+            SizedBox(width: 8),
+            Expanded(
+              flex: 3,
+              child: Text(
+                'Change',
+                textAlign: TextAlign.end,
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ),
+            SizedBox(width: 32),
+          ],
+        );
+      },
     );
   }
 }

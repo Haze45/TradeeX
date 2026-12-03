@@ -103,92 +103,163 @@ class _LiveStockRow extends ConsumerWidget {
       (item) => item.symbol == symbol,
     );
 
-    return Material(
-      color: AppColors.surface,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.border)),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 390;
+
+        final dragHandle = ReorderableDragStartListener(
+          index: index,
+          child: const Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Icon(
+              Icons.drag_indicator,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
           ),
-          child: Row(
-            children: [
-              ReorderableDragStartListener(
-                index: index,
-                child: const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: Icon(
-                    Icons.drag_indicator,
-                    color: AppColors.textSecondary,
-                    size: 20,
-                  ),
-                ),
+        );
+
+        final menu = PopupMenuButton<String>(
+          enabled: !isMutating,
+          padding: EdgeInsets.zero,
+          iconSize: 20,
+          onSelected: (value) {
+            if (value == 'remove') onRemove();
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(
+              value: 'remove',
+              child: Text('Remove from watchlist'),
+            ),
+          ],
+        );
+
+        return Material(
+          color: AppColors.surface,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
               ),
-              Expanded(
-                flex: 5,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      symbol,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
+              child: compact
+                  ? Row(
+                      children: [
+                        dragHandle,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      symbol,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  priceAsync.when(
+                                    loading: () => const Text('—'),
+                                    error: (_, _) => const Text('—'),
+                                    data: (price) => _PriceColumn(price: price),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      stock.companyName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  priceAsync.when(
+                                    loading: () => const Text('—'),
+                                    error: (_, _) => const Text('—'),
+                                    data: (price) =>
+                                        _ChangeColumn(price: price),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        menu,
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        dragHandle,
+                        Expanded(
+                          flex: 5,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                symbol,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                stock.companyName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: priceAsync.when(
+                            loading: () =>
+                                const Text('—', textAlign: TextAlign.end),
+                            error: (_, _) => const Text(
+                              'Unavailable',
+                              textAlign: TextAlign.end,
+                              style: TextStyle(fontSize: 10),
+                            ),
+                            data: (price) => _PriceColumn(price: price),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 3,
+                          child: priceAsync.when(
+                            loading: () =>
+                                const Text('—', textAlign: TextAlign.end),
+                            error: (_, _) =>
+                                const Text('—', textAlign: TextAlign.end),
+                            data: (price) => _ChangeColumn(price: price),
+                          ),
+                        ),
+                        menu,
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      stock.companyName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                flex: 3,
-                child: priceAsync.when(
-                  loading: () => const Text('—', textAlign: TextAlign.end),
-                  error: (_, _) => const Text(
-                    'Unavailable',
-                    textAlign: TextAlign.end,
-                    style: TextStyle(fontSize: 10),
-                  ),
-                  data: (price) => _PriceColumn(price: price),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 3,
-                child: priceAsync.when(
-                  loading: () => const Text('—', textAlign: TextAlign.end),
-                  error: (_, _) => const Text('—', textAlign: TextAlign.end),
-                  data: (price) => _ChangeColumn(price: price),
-                ),
-              ),
-              PopupMenuButton<String>(
-                enabled: !isMutating,
-                padding: EdgeInsets.zero,
-                iconSize: 20,
-                onSelected: (value) {
-                  if (value == 'remove') onRemove();
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Text('Remove from watchlist'),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
