@@ -9,14 +9,16 @@ import 'package:trade_x/features/market/presentation/providers/market_providers.
 import 'package:trade_x/features/market/presentation/widgets/market_stock_row.dart';
 
 class MarketView extends StatelessWidget {
-  const MarketView({super.key});
+  final bool showAppBar;
+
+  const MarketView({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context) {
     const stocks = StockConstants.stocks;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Market')),
+      appBar: showAppBar ? AppBar(title: const Text('Market')) : null,
       body: SafeArea(
         child: Column(
           children: [

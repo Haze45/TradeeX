@@ -1,11 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-
 import 'package:trade_x/core/constants/app_constants.dart';
 import 'package:trade_x/core/theme/app_theme.dart';
+import 'package:trade_x/features/holdings/presentation/views/holdings_view.dart';
+import 'package:trade_x/features/market/presentation/views/market_view.dart';
+import 'package:trade_x/features/trading/presentation/views/order_history_view.dart';
+import 'package:trade_x/features/watchlist/presentation/views/watchlist_view.dart';
 
-class DashboardView extends StatelessWidget {
+class DashboardView extends StatefulWidget {
   const DashboardView({super.key});
+
+  @override
+  State<DashboardView> createState() => _DashboardViewState();
+}
+
+class _DashboardViewState extends State<DashboardView> {
+  int _selectedIndex = 0;
+
+  final List<Widget> _sections = const [
+    MarketView(showAppBar: false),
+    WatchlistView(showAppBar: false),
+    HoldingsView(showAppBar: false),
+    OrderHistoryView(showAppBar: false),
+  ];
+
+  final List<_DashboardTab> _tabs = const [
+    _DashboardTab(label: 'Market', icon: Icons.show_chart),
+    _DashboardTab(label: 'Watchlists', icon: Icons.visibility_outlined),
+    _DashboardTab(
+      label: 'Holdings',
+      icon: Icons.account_balance_wallet_outlined,
+    ),
+    _DashboardTab(label: 'Orders', icon: Icons.receipt_long_outlined),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -15,124 +41,72 @@ class DashboardView extends StatelessWidget {
         centerTitle: false,
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+        child: Column(
           children: [
+            _buildFilterChips(),
             const SizedBox(height: 8),
-            const Text(
-              'Welcome to TradeX',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Explore live market prices, manage your watchlists, '
-              'track your investments and place trades from one place.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 28),
-            _DashboardNavigationCard(
-              icon: Icons.show_chart,
-              title: 'Live Market',
-              description: 'View live prices and daily changes for all 10 supported stocks.',
-              onTap: () => context.push('/market'),
-            ),
-            const SizedBox(height: 14),
-            _DashboardNavigationCard(
-              icon: Icons.visibility_outlined,
-              title: 'My Watchlists',
-              description: 'Track live prices and daily changes for your favourite stocks.',
-              onTap: () => context.push('/watchlists'),
-            ),
-            const SizedBox(height: 14),
-            _DashboardNavigationCard(
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'My Holdings',
-              description:
-                  'View your investments, current value and profit or loss.',
-              onTap: () => context.push('/holdings'),
-            ),
-            const SizedBox(height: 14),
-            _DashboardNavigationCard(
-              icon: Icons.receipt_long_outlined,
-              title: 'Order History',
-              description: 'Review your previous Buy and Sell orders.',
-              onTap: () => context.push('/orders'),
+            Expanded(
+              child: IndexedStack(index: _selectedIndex, children: _sections),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _DashboardNavigationCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-  final VoidCallback onTap;
+  Widget _buildFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Row(
+        children: List.generate(_tabs.length, (index) {
+          final tab = _tabs[index];
+          final isSelected = _selectedIndex == index;
 
-  const _DashboardNavigationCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: AppColors.surface,
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: AppColors.primary, size: 25),
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FilterChip(
+              selected: isSelected,
+              showCheckmark: false,
+              avatar: Icon(
+                tab.icon,
+                size: 17,
+                color: isSelected
+                    ? AppColors.background
+                    : AppColors.textSecondary,
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
+              label: Text(tab.label),
+              labelStyle: TextStyle(
+                color: isSelected
+                    ? AppColors.background
+                    : AppColors.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
-        ),
+              backgroundColor: AppColors.surface,
+              selectedColor: AppColors.positive,
+              side: BorderSide(
+                color: isSelected ? AppColors.positive : AppColors.border,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              onSelected: (_) {
+                setState(() {
+                  _selectedIndex = index;
+                });
+              },
+            ),
+          );
+        }),
       ),
     );
   }
+}
+
+class _DashboardTab {
+  final String label;
+  final IconData icon;
+
+  const _DashboardTab({required this.label, required this.icon});
 }

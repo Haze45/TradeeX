@@ -9,23 +9,27 @@ import 'package:trade_x/features/trading/domain/entities/order_entity.dart';
 import 'package:trade_x/features/trading/presentation/providers/portfolio_providers.dart';
 
 class OrderHistoryView extends ConsumerWidget {
-  const OrderHistoryView({super.key});
+  final bool showAppBar;
+
+  const OrderHistoryView({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ordersAsync = ref.watch(orderHistoryProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Order history'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh order history',
-            onPressed: () => ref.invalidate(orderHistoryProvider),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: showAppBar
+          ? AppBar(
+              title: const Text('Order history'),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh order history',
+                  onPressed: () => ref.invalidate(orderHistoryProvider),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            )
+          : null,
       body: ordersAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(

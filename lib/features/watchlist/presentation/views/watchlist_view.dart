@@ -11,7 +11,9 @@ import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_states
 import 'package:trade_x/features/watchlist/presentation/widgets/watchlist_stock_list.dart';
 
 class WatchlistView extends ConsumerStatefulWidget {
-  const WatchlistView({super.key});
+  final bool showAppBar;
+
+  const WatchlistView({super.key, this.showAppBar = true});
 
   @override
   ConsumerState<WatchlistView> createState() => _WatchlistViewState();
@@ -277,27 +279,29 @@ class _WatchlistViewState extends ConsumerState<WatchlistView> {
     final watchlistsAsync = ref.watch(watchlistsProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Watchlists'),
-        actions: [
-          IconButton(
-            tooltip: 'My holdings',
-            onPressed: () => context.push('/holdings'),
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-          ),
-          IconButton(
-            tooltip: 'Order history',
-            onPressed: () => context.push('/orders'),
-            icon: const Icon(Icons.receipt_long_outlined),
-          ),
-          IconButton(
-            tooltip: 'Create watchlist',
-            onPressed: _isMutating ? null : _createWatchlist,
-            icon: const Icon(Icons.add),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: const Text('My Watchlists'),
+              actions: [
+                IconButton(
+                  tooltip: 'My holdings',
+                  onPressed: () => context.push('/holdings'),
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Order history',
+                  onPressed: () => context.push('/orders'),
+                  icon: const Icon(Icons.receipt_long_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Create watchlist',
+                  onPressed: _isMutating ? null : _createWatchlist,
+                  icon: const Icon(Icons.add),
+                ),
+                const SizedBox(width: 8),
+              ],
+            )
+          : null,
       body: watchlistsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => WatchlistErrorState(

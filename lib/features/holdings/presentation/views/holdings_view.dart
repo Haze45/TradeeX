@@ -10,7 +10,9 @@ import 'package:trade_x/features/holdings/presentation/widgets/holding_row.dart'
 import 'package:trade_x/features/trading/presentation/providers/portfolio_providers.dart';
 
 class HoldingsView extends ConsumerStatefulWidget {
-  const HoldingsView({super.key});
+  final bool showAppBar;
+
+  const HoldingsView({super.key, this.showAppBar = true});
 
   @override
   ConsumerState<HoldingsView> createState() => _HoldingsViewState();
@@ -24,18 +26,20 @@ class _HoldingsViewState extends ConsumerState<HoldingsView> {
     final symbolsAsync = ref.watch(sortedHoldingSymbolsProvider(_sortType));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Holdings'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh holdings',
-            onPressed: () {
-              ref.invalidate(holdingsProvider);
-            },
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              title: const Text('My Holdings'),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh holdings',
+                  onPressed: () {
+                    ref.invalidate(holdingsProvider);
+                  },
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            )
+          : null,
       body: symbolsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => _ErrorView(
