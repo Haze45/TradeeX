@@ -14,6 +14,7 @@ class OrderConfirmationView extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBuy = order.side == OrderSide.buy;
     final sideColor = isBuy ? AppColors.positive : AppColors.negative;
+    final shareLabel = order.quantity == 1 ? 'share' : 'shares';
 
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +41,7 @@ class OrderConfirmationView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 '${isBuy ? 'Bought' : 'Sold'} ${order.quantity} '
-                'shares of ${order.symbol}',
+                '$shareLabel of ${order.symbol}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
