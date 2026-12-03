@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Dashboard is displayed.
-    expect(find.text('Welcome to TradePro'), findsOneWidget);
+    expect(find.text('Welcome to TradeX'), findsOneWidget);
 
     // 2. Navigate to the live market.
     await tester.tap(find.text('Live Market'));
@@ -66,15 +66,15 @@ void main() {
     expect(find.text('RELIANCE Order'), findsOneWidget);
     expect(find.text('BUY RELIANCE'), findsOneWidget);
 
-    // 4. The default quantity is one share. Submit the buy order.
+    // 4. Submit the default one-share buy order.
     await tester.tap(find.text('BUY RELIANCE'));
     await tester.pumpAndSettle();
 
     // 5. Verify the confirmation screen.
     expect(find.text('Order executed successfully'), findsOneWidget);
-    expect(find.text('Bought 1 shares of RELIANCE'), findsOneWidget);
+    expect(find.text('Bought 1 share of RELIANCE'), findsOneWidget);
 
-    // 6. Verify the persisted portfolio state in the fake repository.
+    // 6. Verify the updated portfolio.
     final updatedPortfolio = await portfolioRepository.getPortfolio();
 
     expect(updatedPortfolio.holdings, hasLength(1));
@@ -95,13 +95,13 @@ void main() {
     await tester.tap(find.text('Back to dashboard'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to TradePro'), findsOneWidget);
+    expect(find.text('Welcome to TradeX'), findsOneWidget);
 
     // 8. Open Holdings.
     await tester.tap(find.text('My Holdings'));
     await tester.pumpAndSettle();
 
-    // 9. The purchased stock should now appear in Holdings.
+    // 9. Verify the purchased stock appears in Holdings.
     expect(find.text('My Holdings'), findsOneWidget);
     expect(find.text('RELIANCE'), findsOneWidget);
     expect(find.text('Positions (1)'), findsOneWidget);

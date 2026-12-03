@@ -32,6 +32,10 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+.packages
+.flutter-plugins
+build/
+coverage/
 
 # Symbolication related
 app.*.symbols
@@ -48,3 +52,25 @@ app.*.map.json
 .widget_preview/
 
 *.zip
+# Signing credentials
+*.jks
+*.keystore
+key.properties
+
+# Temporary files
+*.tmp
+
+# iOS generated files
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Runner/GeneratedPluginRegistrant.*
+
+# Android generated files
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/app/build/
+android/build/
