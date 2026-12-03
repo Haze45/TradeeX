@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:trade_x/core/errors/domain_exception.dart';
 import 'package:trade_x/core/theme/app_theme.dart';
 import 'package:trade_x/core/utils/money_formatter.dart';
 import 'package:trade_x/features/market/domain/entities/market_price_entity.dart';
@@ -136,11 +137,19 @@ class _OrderTicketViewState extends ConsumerState<OrderTicketView> {
       if (!mounted) return;
 
       context.push('/order-confirmation', extra: order);
-    } catch (error) {
+    } on DomainException catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error.toString();
+        _errorMessage = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage =
+            'Something went wrong while placing your order. '
+            'Please try again.';
       });
     } finally {
       if (mounted) {
@@ -251,7 +260,12 @@ class _OrderTicketViewState extends ConsumerState<OrderTicketView> {
           ),
           const SizedBox(height: 8),
 
-          if (portfolio == null)
+          if (portfolioAsync.hasError)
+            const Text(
+              'Unable to load your portfolio. Please try again later.',
+              style: TextStyle(color: AppColors.negative, fontSize: 12),
+            )
+          else if (portfolio == null)
             const Text(
               'Loading portfolio information…',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
