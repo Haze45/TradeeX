@@ -42,6 +42,36 @@ void main() {
       await subscription.cancel();
     });
 
+    test(
+      'preserves configured rate and latest prices after stop and restart',
+      () async {
+        feed = MockMarketFeed(ticksPerSecondPerStock: 5);
+
+        feed.start();
+
+        expect(feed.isRunning, isTrue);
+        expect(feed.ticksPerSecondPerStock, 5);
+
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+
+        feed.stop();
+
+        expect(feed.isRunning, isFalse);
+
+        final pricesBeforeRestart = feed.latestPrices;
+
+        expect(feed.ticksPerSecondPerStock, 5);
+
+        feed.start();
+
+        expect(feed.isRunning, isTrue);
+        expect(feed.ticksPerSecondPerStock, 5);
+        expect(feed.latestPrices, equals(pricesBeforeRestart));
+
+        feed.stop();
+      },
+    );
+
     test('stress mode emits at least 5 updates per stock per second', () async {
       feed = MockMarketFeed(ticksPerSecondPerStock: 5);
 
