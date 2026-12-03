@@ -134,29 +134,47 @@ class HoldingRow extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _Metric(label: 'Qty', value: '${position.quantity}'),
-                    _Metric(
-                      label: 'Avg. cost',
-                      value: MoneyFormatter.formatPaise(
-                        position.averageCostPaise,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 360;
+
+                    final metrics = [
+                      _Metric(label: 'Qty', value: '${position.quantity}'),
+                      _Metric(
+                        label: 'Avg. cost',
+                        value: MoneyFormatter.formatPaise(
+                          position.averageCostPaise,
+                        ),
                       ),
-                    ),
-                    _Metric(
-                      label: 'LTP',
-                      value: MoneyFormatter.formatPaise(
-                        position.lastPricePaise,
+                      _Metric(
+                        label: 'LTP',
+                        value: MoneyFormatter.formatPaise(
+                          position.lastPricePaise,
+                        ),
                       ),
-                    ),
-                    _Metric(
-                      label: 'P&L %',
-                      value:
-                          '$pnlSign${position.profitLossPercentage.abs().toStringAsFixed(2)}%',
-                      valueColor: pnlColor,
-                      alignEnd: true,
-                    ),
-                  ],
+                      _Metric(
+                        label: 'P&L %',
+                        value:
+                            '$pnlSign${position.profitLossPercentage.abs().toStringAsFixed(2)}%',
+                        valueColor: pnlColor,
+                      ),
+                    ];
+
+                    if (compact) {
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 12,
+                        children: metrics.map((metric) {
+                          return SizedBox(
+                            width: (constraints.maxWidth - 8) / 2,
+                            child: metric,
+                          );
+                        }).toList(),
+                      );
+                    }
+
+                    return Row(children: metrics);
+                  },
                 ),
               ],
             ),

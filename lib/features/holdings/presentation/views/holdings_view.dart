@@ -144,13 +144,17 @@ class _PortfolioSummaryCard extends StatelessWidget {
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 8),
-              Text(
-                summary == null
-                    ? '—'
-                    : MoneyFormatter.formatPaise(summary!.currentValuePaise),
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  summary == null
+                      ? '—'
+                      : MoneyFormatter.formatPaise(summary!.currentValuePaise),
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
