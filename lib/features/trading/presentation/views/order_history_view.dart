@@ -115,9 +115,11 @@ class _OrderHistoryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 340;
+
+                  final sideBadge = Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
@@ -134,44 +136,89 @@ class _OrderHistoryCard extends StatelessWidget {
                         fontSize: 11,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      order.symbol,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
+                  );
+
+                  final symbolText = Text(
+                    order.symbol,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
                     ),
-                  ),
-                  Text(
+                  );
+
+                  final amountText = Text(
                     MoneyFormatter.formatPaise(order.totalValuePaise),
+                    textAlign: compact ? TextAlign.start : TextAlign.end,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
-                  ),
-                ],
+                  );
+
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            sideBadge,
+                            const SizedBox(width: 10),
+                            symbolText,
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(width: double.infinity, child: amountText),
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      sideBadge,
+                      const SizedBox(width: 10),
+                      Expanded(child: symbolText),
+                      const SizedBox(width: 8),
+                      Flexible(child: amountText),
+                    ],
+                  );
+                },
               ),
+
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _OrderMetric(
-                      label: 'Quantity',
-                      value: '${order.quantity} shares',
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 340;
+
+                  final quantity = _OrderMetric(
+                    label: 'Quantity',
+                    value: '${order.quantity} shares',
+                  );
+
+                  final executionPrice = _OrderMetric(
+                    label: 'Execution price',
+                    value: MoneyFormatter.formatPaise(
+                      order.executionPricePaise,
                     ),
-                  ),
-                  Expanded(
-                    child: _OrderMetric(
-                      label: 'Execution price',
-                      value: MoneyFormatter.formatPaise(
-                        order.executionPricePaise,
-                      ),
-                    ),
-                  ),
-                ],
+                  );
+
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        quantity,
+                        const SizedBox(height: 12),
+                        executionPrice,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: quantity),
+                      Expanded(child: executionPrice),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
               Row(
@@ -185,6 +232,9 @@ class _OrderHistoryCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       dateText,
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11,
@@ -224,6 +274,7 @@ class _OrderMetric extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
+          softWrap: true,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ],

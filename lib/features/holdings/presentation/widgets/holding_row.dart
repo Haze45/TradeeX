@@ -220,22 +220,14 @@ class _Metric extends StatelessWidget {
   final String label;
   final String value;
   final Color? valueColor;
-  final bool alignEnd;
 
-  const _Metric({
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.alignEnd = false,
-  });
+  const _Metric({required this.label, required this.value, this.valueColor});
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Column(
-        crossAxisAlignment: alignEnd
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
