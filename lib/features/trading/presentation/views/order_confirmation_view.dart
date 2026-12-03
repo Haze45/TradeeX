@@ -22,93 +22,122 @@ class OrderConfirmationView extends StatelessWidget {
         automaticallyImplyLeading: false,
         title: const Text('Order confirmation'),
       ),
+
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              const Spacer(),
-              const Icon(
-                Icons.check_circle_rounded,
-                color: AppColors.positive,
-                size: 76,
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Order executed successfully',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${isBuy ? 'Bought' : 'Sold'} ${order.quantity} '
-                '$shareLabel of ${order.symbol}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 28),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    children: [
-                      const _DetailRow(
-                        label: 'Order status',
-                        value: 'Executed',
-                        valueColor: AppColors.positive,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
                       ),
-                      const Divider(height: 24),
-                      _DetailRow(
-                        label: 'Order type',
-                        value: isBuy ? 'BUY' : 'SELL',
-                        valueColor: sideColor,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 12),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: AppColors.positive,
+                            size: 68,
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Order executed successfully',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${isBuy ? 'Bought' : 'Sold'} ${order.quantity} '
+                            '$shareLabel of ${order.symbol}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  const _DetailRow(
+                                    label: 'Order status',
+                                    value: 'Executed',
+                                    valueColor: AppColors.positive,
+                                  ),
+                                  const Divider(height: 24),
+                                  _DetailRow(
+                                    label: 'Order type',
+                                    value: isBuy ? 'BUY' : 'SELL',
+                                    valueColor: sideColor,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(
+                                    label: 'Stock',
+                                    value: order.symbol,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(
+                                    label: 'Quantity',
+                                    value: '${order.quantity}',
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(
+                                    label: 'Execution price',
+                                    value: MoneyFormatter.formatPaise(
+                                      order.executionPricePaise,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(
+                                    label: 'Total value',
+                                    value: MoneyFormatter.formatPaise(
+                                      order.totalValuePaise,
+                                    ),
+                                    emphasized: true,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _OrderIdRow(orderId: order.id),
+                                  const SizedBox(height: 16),
+                                  _DetailRow(
+                                    label: 'Executed at',
+                                    value: _formatDateTime(order.executedAt),
+                                    compact: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 28),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: FilledButton(
+                              onPressed: () => context.go('/'),
+                              child: const Text('Back to dashboard'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                      _DetailRow(label: 'Stock', value: order.symbol),
-                      const SizedBox(height: 16),
-                      _DetailRow(label: 'Quantity', value: '${order.quantity}'),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        label: 'Execution price',
-                        value: MoneyFormatter.formatPaise(
-                          order.executionPricePaise,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        label: 'Total value',
-                        value: MoneyFormatter.formatPaise(
-                          order.totalValuePaise,
-                        ),
-                        emphasized: true,
-                      ),
-                      const SizedBox(height: 16),
-                      _OrderIdRow(orderId: order.id),
-                      const SizedBox(height: 16),
-                      _DetailRow(
-                        label: 'Executed at',
-                        value: _formatDateTime(order.executedAt),
-                        compact: true,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: () => context.go('/'),
-                  child: const Text('Back to dashboard'),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
