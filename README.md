@@ -166,6 +166,3 @@ TradeX is a learning and demonstration project for simulated stock trading.
 
 All market prices and transactions are simulated. The application is not connected to a real stock exchange or brokerage service. It should not be used for actual investment decisions.
 
-## License
-
-Add your chosen open-source license before publicly distributing this project.
