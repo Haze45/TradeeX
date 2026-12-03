@@ -102,7 +102,7 @@ void main() {
       await tester.pumpWidget(buildConfirmationApp(sellOrder));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sold 1 shares of TCS'), findsOneWidget);
+      expect(find.text('Sold 1 share of TCS'), findsOneWidget);
       expect(find.text('SELL'), findsOneWidget);
       expect(find.text('TCS'), findsOneWidget);
       expect(find.text('order-sell-001'), findsOneWidget);
