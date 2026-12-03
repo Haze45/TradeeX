@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,24 +10,53 @@ Future<void> main() async {
 
   try {
     await HiveInitializer.initialize();
-
     runApp(const ProviderScope(child: TradingApp()));
   } catch (error, stackTrace) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'TradeX startup',
-        context: ErrorDescription('while initializing local storage'),
-      ),
-    );
-
+    _reportStartupError(error, stackTrace);
     runApp(const StartupFailureApp());
   }
 }
 
-class StartupFailureApp extends StatelessWidget {
+void _reportStartupError(Object error, StackTrace stackTrace) {
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: error,
+      stack: stackTrace,
+      library: 'TradeX startup',
+      context: ErrorDescription('while initializing local storage'),
+    ),
+  );
+}
+
+class StartupFailureApp extends StatefulWidget {
   const StartupFailureApp({super.key});
+
+  @override
+  State<StartupFailureApp> createState() => _StartupFailureAppState();
+}
+
+class _StartupFailureAppState extends State<StartupFailureApp> {
+  bool _isRetrying = false;
+
+  Future<void> _retry() async {
+    setState(() {
+      _isRetrying = true;
+    });
+
+    try {
+      await HiveInitializer.initialize();
+
+      runApp(const ProviderScope(child: TradingApp()));
+    } catch (error, stackTrace) {
+      _reportStartupError(error, stackTrace);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isRetrying = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +79,7 @@ class StartupFailureApp extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'Unable to start TradePro',
+                    'Unable to start TradeX',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
@@ -64,9 +91,15 @@ class StartupFailureApp extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   FilledButton.icon(
-                    onPressed: () => unawaited(main()),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    onPressed: _isRetrying ? null : _retry,
+                    icon: _isRetrying
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh),
+                    label: Text(_isRetrying ? 'Retrying…' : 'Retry'),
                   ),
                 ],
               ),
