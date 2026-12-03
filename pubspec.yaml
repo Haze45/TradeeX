@@ -100,7 +100,7 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   image_path: "assets/branding/tradex_app_icon_1024.png"
   adaptive_icon_background: "#050E26"
   adaptive_icon_foreground: "assets/branding/tradex_adaptive_foreground.png"
@@ -110,7 +110,7 @@ flutter_native_splash:
   color: "#050E26"
   image: "assets/branding/tradex_app_icon_1024.png"
   android: true
-  ios: false
+  ios: true
 
   android_12:
     color: "#050E26"
