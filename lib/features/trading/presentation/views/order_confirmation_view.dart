@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:trade_x/core/theme/app_theme.dart';
@@ -85,11 +86,7 @@ class OrderConfirmationView extends StatelessWidget {
                         emphasized: true,
                       ),
                       const SizedBox(height: 16),
-                      _DetailRow(
-                        label: 'Order ID',
-                        value: order.id,
-                        compact: true,
-                      ),
+                      _OrderIdRow(orderId: order.id),
                       const SizedBox(height: 16),
                       _DetailRow(
                         label: 'Executed at',
@@ -170,6 +167,83 @@ class _DetailRow extends StatelessWidget {
                   : 13,
               fontWeight: emphasized ? FontWeight.bold : FontWeight.w600,
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OrderIdRow extends StatelessWidget {
+  final String orderId;
+
+  const _OrderIdRow({required this.orderId});
+
+  Future<void> _copyOrderId(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: orderId));
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Order ID copied successfully'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Expanded(
+          flex: 2,
+          child: Text(
+            'Order ID',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SelectableText(
+                orderId,
+                textAlign: TextAlign.end,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'monospace',
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 5),
+              InkWell(
+                onTap: () => _copyOrderId(context),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.copy_rounded,
+                      size: 13,
+                      color: AppColors.positive,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'Copy ID',
+                      style: TextStyle(
+                        color: AppColors.positive,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ],
