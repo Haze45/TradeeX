@@ -1,3 +1,4 @@
+import 'package:trade_x/core/constants/stock_constants.dart';
 import 'package:trade_x/features/trading/domain/entities/holding_entity.dart';
 import 'package:trade_x/features/trading/domain/entities/portfolio_entity.dart';
 import 'package:trade_x/features/trading/domain/entities/wallet_entity.dart';
@@ -9,10 +10,13 @@ class PortfolioModel {
   const PortfolioModel({required this.balancePaise, required this.holdings});
 
   factory PortfolioModel.fromEntity(PortfolioEntity entity) {
-    return PortfolioModel(
+    final model = PortfolioModel(
       balancePaise: entity.wallet.balancePaise,
       holdings: List<HoldingEntity>.of(entity.holdings),
     );
+
+    model.validate();
+    return model;
   }
 
   factory PortfolioModel.fromMap(Map<dynamic, dynamic> map) {
@@ -36,13 +40,48 @@ class PortfolioModel {
         })
         .toList(growable: false);
 
-    return PortfolioModel(
+    final model = PortfolioModel(
       balancePaise: map['balancePaise'] as int,
       holdings: holdings,
     );
+
+    model.validate();
+    return model;
+  }
+
+  void validate() {
+    if (balancePaise < 0) {
+      throw const FormatException('Wallet balance cannot be negative.');
+    }
+
+    final supportedSymbols = StockConstants.stocks
+        .map((stock) => stock.symbol)
+        .toSet();
+
+    final seenSymbols = <String>{};
+
+    for (final holding in holdings) {
+      if (!supportedSymbols.contains(holding.symbol)) {
+        throw FormatException('Unsupported holding symbol: ${holding.symbol}');
+      }
+
+      if (!seenSymbols.add(holding.symbol)) {
+        throw FormatException('Duplicate holding for ${holding.symbol}.');
+      }
+
+      if (holding.quantity <= 0) {
+        throw FormatException('Invalid quantity for ${holding.symbol}.');
+      }
+
+      if (holding.totalInvestedPaise <= 0) {
+        throw FormatException('Invalid invested amount for ${holding.symbol}.');
+      }
+    }
   }
 
   Map<String, dynamic> toMap() {
+    validate();
+
     return {
       'balancePaise': balancePaise,
       'holdings': holdings
@@ -58,6 +97,8 @@ class PortfolioModel {
   }
 
   PortfolioEntity toEntity() {
+    validate();
+
     return PortfolioEntity(
       wallet: WalletEntity(balancePaise: balancePaise),
       holdings: holdings,
