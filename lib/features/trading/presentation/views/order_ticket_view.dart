@@ -393,29 +393,42 @@ class _PriceCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              symbol,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              MoneyFormatter.formatPaise(price.lastPricePaise),
-              style: TextStyle(
-                color: color,
-                fontSize: 27,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              '$sign${price.changePercentage.abs().toStringAsFixed(2)}% today',
-              style: TextStyle(color: color, fontSize: 13),
-            ),
-          ],
+        padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final priceFontSize = constraints.maxWidth < 300 ? 23.0 : 27.0;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  symbol,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    MoneyFormatter.formatPaise(price.lastPricePaise),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: priceFontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '$sign${price.changePercentage.abs().toStringAsFixed(2)}% today',
+                  style: TextStyle(color: color, fontSize: 13),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -470,26 +483,46 @@ class _InfoLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        Text(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 340;
+
+        final labelWidget = Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        );
+
+        final valueWidget = Text(
           value,
+          textAlign: compact ? TextAlign.start : TextAlign.end,
+          softWrap: true,
           style: TextStyle(
             color: valueColor ?? AppColors.textPrimary,
             fontSize: emphasized ? 16 : 13,
             fontWeight: emphasized ? FontWeight.bold : FontWeight.w600,
           ),
-        ),
-      ],
+        );
+
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              labelWidget,
+              const SizedBox(height: 5),
+              SizedBox(width: double.infinity, child: valueWidget),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: labelWidget),
+            const SizedBox(width: 12),
+            Flexible(child: valueWidget),
+          ],
+        );
+      },
     );
   }
 }
