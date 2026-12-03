@@ -257,5 +257,56 @@ void main() {
 
           expect(find.text('Trade RELIANCE'), findsOneWidget);
         });
+
+    testWidgets(
+      'renders without layout overflow on compact phone widths',
+          (tester) async {
+        for (final width in [320.0, 360.0, 390.0, 430.0]) {
+          await tester.binding.setSurfaceSize(
+            Size(width, 800),
+          );
+
+          await tester.pumpWidget(
+            buildApp(testPositions: positions),
+          );
+
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Holdings screen overflowed at $width px',
+          );
+        }
+
+        await tester.binding.setSurfaceSize(null);
+      },
+    );
+
+    testWidgets(
+      'renders with increased text scaling',
+          (tester) async {
+        await tester.binding.setSurfaceSize(
+          const Size(320, 800),
+        );
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 800),
+              textScaler: TextScaler.linear(1.5),
+            ),
+            child: buildApp(testPositions: positions),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        await tester.binding.setSurfaceSize(null);
+      },
+    );
+
   });
 }
